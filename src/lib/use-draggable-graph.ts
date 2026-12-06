@@ -15,6 +15,16 @@ export interface ProposedLinkEdgeData extends Record<string, unknown> {
   isCustomProposal: boolean;
 }
 
+function readCustomEdges(storageKey?: string): Edge[] {
+  if (!storageKey || typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(`storegraph-proposals:${storageKey}`);
+    return raw ? (JSON.parse(raw) as Edge[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Syncs live-website computed nodes/edges into React Flow state while supporting:
  * - Free node dragging
@@ -28,29 +38,7 @@ export function useDraggableGraph<T extends Record<string, unknown>>(
 ) {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<T>>(computedNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(computedEdges);
-  const [customEdges, setCustomEdges] = useState<Edge[]>(() => {
-    if (!storageKey || typeof window === 'undefined') return [];
-    try {
-      const raw = window.localStorage.getItem(`storegraph-proposals:${storageKey}`);
-      return raw ? (JSON.parse(raw) as Edge[]) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  // Load saved proposals when storageKey changes (e.g. switching stores)
-  useEffect(() => {
-    if (!storageKey || typeof window === 'undefined') {
-      setCustomEdges([]);
-      return;
-    }
-    try {
-      const raw = window.localStorage.getItem(`storegraph-proposals:${storageKey}`);
-      setCustomEdges(raw ? (JSON.parse(raw) as Edge[]) : []);
-    } catch {
-      setCustomEdges([]);
-    }
-  }, [storageKey]);
+  const [customEdges, setCustomEdges] = useState<Edge[]>(() => readCustomEdges(storageKey));
 
   // Persist proposals
   useEffect(() => {
@@ -77,32 +65,29 @@ export function useDraggableGraph<T extends Record<string, unknown>>(
     setEdges([...computedEdges, ...customEdges]);
   }, [computedEdges, customEdges, setEdges]);
 
-  const onConnect = useCallback(
-    (connection: Connection) => {
-      if (!connection.source || !connection.target || connection.source === connection.target) {
-        return;
-      }
+  const onConnect = useCallback((connection: Connection) => {
+    if (!connection.source || !connection.target || connection.source === connection.target) {
+      return;
+    }
 
-      const newEdge: Edge = {
-        id: `proposed-${connection.source}-${connection.target}-${Date.now()}`,
-        source: connection.source,
-        target: connection.target,
-        sourceHandle: connection.sourceHandle ?? undefined,
-        targetHandle: connection.targetHandle ?? undefined,
-        label: 'Proposed Link (click to remove)',
-        type: 'smoothstep',
-        animated: true,
-        data: { isCustomProposal: true } satisfies ProposedLinkEdgeData,
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#4f46e5' },
-        style: { stroke: '#4f46e5', strokeWidth: 2, strokeDasharray: '6 4' },
-        labelStyle: { fontSize: 10, fill: '#3730a3', fontWeight: 600 },
-        labelBgStyle: { fill: '#eef2ff', fillOpacity: 0.96 },
-      };
+    const newEdge: Edge = {
+      id: `proposed-${connection.source}-${connection.target}-${Date.now()}`,
+      source: connection.source,
+      target: connection.target,
+      sourceHandle: connection.sourceHandle ?? undefined,
+      targetHandle: connection.targetHandle ?? undefined,
+      label: 'Proposed Link (click to remove)',
+      type: 'smoothstep',
+      animated: true,
+      data: { isCustomProposal: true } satisfies ProposedLinkEdgeData,
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#4f46e5' },
+      style: { stroke: '#4f46e5', strokeWidth: 2, strokeDasharray: '6 4' },
+      labelStyle: { fontSize: 10, fill: '#3730a3', fontWeight: 600 },
+      labelBgStyle: { fill: '#eef2ff', fillOpacity: 0.96 },
+    };
 
-      setCustomEdges((prev) => addEdge(newEdge, prev));
-    },
-    []
-  );
+    setCustomEdges((prev) => addEdge(newEdge, prev));
+  }, []);
 
   const removeCustomEdge = useCallback((edgeId: string) => {
     setCustomEdges((prev) => prev.filter((e) => e.id !== edgeId));

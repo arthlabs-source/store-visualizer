@@ -273,7 +273,7 @@ export function extractNavigationMenus(
   const menus: NavigationMenuEntity[] = [];
 
   const parseList = (
-    $root: cheerio.Cheerio<any>,
+    $root: ReturnType<CheerioAPI>,
     menuId: string,
     parentId: string | null,
     depth: number

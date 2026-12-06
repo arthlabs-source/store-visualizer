@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Globe, Loader2, Play, Settings2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,12 +30,6 @@ export function CrawlControlBar({
   const [maxProducts, setMaxProducts] = useState(25);
   const [useBrowserFallback, setUseBrowserFallback] = useState(true);
   const [respectRobotsTxt, setRespectRobotsTxt] = useState(true);
-
-  useEffect(() => {
-    if (snapshot?.store.origin) {
-      setStoreUrl(snapshot.store.origin);
-    }
-  }, [snapshot?.store.origin]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

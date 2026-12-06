@@ -362,6 +362,7 @@ export function StoreExplorerApp({ localTheme }: StoreExplorerAppProps) {
         </header>
 
         <CrawlControlBar
+          key={snapshot?.store.origin ?? 'empty'}
           snapshot={snapshot}
           isCrawling={isCrawling}
           isVerifying={isVerifying}
@@ -412,7 +413,7 @@ export function StoreExplorerApp({ localTheme }: StoreExplorerAppProps) {
                 </p>
               </div>
             ) : (
-              <>
+              <div key={snapshot?.id ?? 'empty'} className="h-full">
                 {snapshot && activeTab === 'overview' && (
                   <OverviewView
                     snapshot={snapshot}
@@ -469,7 +470,7 @@ export function StoreExplorerApp({ localTheme }: StoreExplorerAppProps) {
                     onSelectEntity={setSelected}
                   />
                 )}
-              </>
+              </div>
             )}
           </main>
 
