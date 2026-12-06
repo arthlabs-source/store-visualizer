@@ -1,12 +1,6 @@
-import fs from 'fs';
-import path from 'path';
 import * as cheerio from 'cheerio';
 import { isSameStoreOrigin, normalizeStoreUrl } from '@/lib/crawler/url-utils';
-import { slugify } from '@/lib/utils';
 import type { EntityHealth, StoreGraphSnapshot } from '@/types/storegraph';
-
-const CRAWLS_DIR = path.join(process.cwd(), 'data', 'crawls');
-const LATEST_FILE = path.join(process.cwd(), 'data', 'latest-storegraph.json');
 
 interface UrlProbeResult {
   httpStatus?: number;
@@ -173,18 +167,6 @@ export async function verifySnapshotHealth(
       })),
     })),
   };
-
-  try {
-    fs.mkdirSync(CRAWLS_DIR, { recursive: true });
-    fs.writeFileSync(
-      path.join(CRAWLS_DIR, `${slugify(updated.store.domain)}.json`),
-      JSON.stringify(updated, null, 2),
-      'utf-8'
-    );
-    fs.writeFileSync(LATEST_FILE, JSON.stringify(updated, null, 2), 'utf-8');
-  } catch {
-    // Non-fatal
-  }
 
   return {
     snapshot: updated,

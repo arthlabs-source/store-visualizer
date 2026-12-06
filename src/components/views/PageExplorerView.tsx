@@ -96,7 +96,7 @@ export function PageExplorerView({
             variant="outline"
             size="sm"
             onClick={onVerifyLinks}
-            disabled={isVerifying || snapshot.telemetry.mode === 'sample-public-capture'}
+            disabled={isVerifying}
           >
             {isVerifying ? (
               <>

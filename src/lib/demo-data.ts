@@ -1,2 +1,2 @@
-// Deprecated: StoreGraph uses public storefront sample capture in src/lib/crawler/sample-capture.ts.
-export { getSamplePublicCapture } from '@/lib/crawler/sample-capture';
+// Deprecated: StoreGraph starts empty and caches the latest store in browser IndexedDB.
+export {};

@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import * as cheerio from 'cheerio';
 import {
   classifyPage,
@@ -32,9 +30,6 @@ import type {
   TagEntity,
   VendorEntity,
 } from '@/types/storegraph';
-
-const CRAWLS_DIR = path.join(process.cwd(), 'data', 'crawls');
-const LATEST_FILE = path.join(process.cwd(), 'data', 'latest-storegraph.json');
 
 interface QueueEntry {
   url: string;
@@ -910,60 +905,5 @@ export async function runPublicStoreCrawl(
     relationships,
   };
 
-  try {
-    fs.mkdirSync(CRAWLS_DIR, { recursive: true });
-    fs.writeFileSync(
-      path.join(CRAWLS_DIR, `${slugify(domain)}.json`),
-      JSON.stringify(snapshot, null, 2),
-      'utf-8'
-    );
-    fs.writeFileSync(LATEST_FILE, JSON.stringify(snapshot, null, 2), 'utf-8');
-  } catch {
-    // Non-fatal in read-only runtimes
-  }
-
   return snapshot;
-}
-
-export function loadLatestStoreGraph(): StoreGraphSnapshot | null {
-  try {
-    if (fs.existsSync(LATEST_FILE)) {
-      return JSON.parse(fs.readFileSync(LATEST_FILE, 'utf-8')) as StoreGraphSnapshot;
-    }
-  } catch {
-    // ignore corrupt cache
-  }
-  return null;
-}
-
-export function listSavedCrawls(): Array<{
-  fileName: string;
-  domain: string;
-  generatedAt: string;
-  pagesCount: number;
-  collectionsCount: number;
-  productsCount: number;
-}> {
-  try {
-    if (!fs.existsSync(CRAWLS_DIR)) return [];
-    return fs
-      .readdirSync(CRAWLS_DIR)
-      .filter((f) => f.endsWith('.json'))
-      .map((fileName) => {
-        const snap = JSON.parse(
-          fs.readFileSync(path.join(CRAWLS_DIR, fileName), 'utf-8')
-        ) as StoreGraphSnapshot;
-        return {
-          fileName,
-          domain: snap.store.domain,
-          generatedAt: snap.generatedAt,
-          pagesCount: snap.pages.length,
-          collectionsCount: snap.collections.length,
-          productsCount: snap.products.length,
-        };
-      })
-      .sort((a, b) => b.generatedAt.localeCompare(a.generatedAt));
-  } catch {
-    return [];
-  }
 }

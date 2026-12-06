@@ -1,48 +1,41 @@
 'use client';
 
-import { useState } from 'react';
-import { CheckCircle2, Globe, Loader2, Play, Settings2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Globe, Loader2, Play, Settings2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { CrawlConfig, StoreGraphSnapshot } from '@/types/storegraph';
 
-export interface SavedCrawlItem {
-  fileName: string;
-  domain: string;
-  generatedAt: string;
-  pagesCount: number;
-  collectionsCount: number;
-  productsCount: number;
-}
-
 interface CrawlControlBarProps {
-  snapshot: StoreGraphSnapshot;
-  savedCrawls: SavedCrawlItem[];
+  snapshot: StoreGraphSnapshot | null;
   isCrawling: boolean;
   isVerifying: boolean;
   onStartCrawl: (config: Partial<CrawlConfig> & { storeUrl: string }) => void;
-  onLoadSavedCrawl: (fileName: string) => void;
   onVerifyLinks: () => void;
+  onClearStore: () => void;
 }
 
 export function CrawlControlBar({
   snapshot,
-  savedCrawls,
   isCrawling,
   isVerifying,
   onStartCrawl,
-  onLoadSavedCrawl,
   onVerifyLinks,
+  onClearStore,
 }: CrawlControlBarProps) {
-  const [storeUrl, setStoreUrl] = useState(
-    snapshot.telemetry.mode === 'live-public-crawl' ? snapshot.store.origin : ''
-  );
+  const [storeUrl, setStoreUrl] = useState(snapshot?.store.origin ?? '');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [maxPages, setMaxPages] = useState(35);
   const [maxCollectionPages, setMaxCollectionPages] = useState(3);
   const [maxProducts, setMaxProducts] = useState(25);
   const [useBrowserFallback, setUseBrowserFallback] = useState(true);
   const [respectRobotsTxt, setRespectRobotsTxt] = useState(true);
+
+  useEffect(() => {
+    if (snapshot?.store.origin) {
+      setStoreUrl(snapshot.store.origin);
+    }
+  }, [snapshot?.store.origin]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,8 +50,6 @@ export function CrawlControlBar({
     });
   };
 
-  const isSample = snapshot.telemetry.mode === 'sample-public-capture';
-
   return (
     <div className="border-b border-slate-200 bg-white px-4 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -68,7 +59,7 @@ export function CrawlControlBar({
             <Input
               value={storeUrl}
               onChange={(e) => setStoreUrl(e.target.value)}
-              placeholder="Enter public Shopify storefront URL (e.g. https://store.com)"
+              placeholder="Enter any public Shopify storefront URL (e.g. https://store.com)"
               className="pl-8"
               disabled={isCrawling}
             />
@@ -98,51 +89,45 @@ export function CrawlControlBar({
             Options
           </Button>
 
-          {!isSample && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isVerifying || isCrawling}
-              onClick={onVerifyLinks}
-            >
-              {isVerifying ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Verify Live Links
-                </>
-              )}
-            </Button>
-          )}
+          {snapshot && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isVerifying || isCrawling}
+                onClick={onVerifyLinks}
+              >
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    Verify Live Links
+                  </>
+                )}
+              </Button>
 
-          {savedCrawls.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => {
-                if (e.target.value) onLoadSavedCrawl(e.target.value);
-              }}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-            >
-              <option value="">Saved Crawls ({savedCrawls.length})</option>
-              {savedCrawls.map((c) => (
-                <option key={c.fileName} value={c.fileName}>
-                  {c.domain} ({c.pagesCount}p / {c.collectionsCount}c)
-                </option>
-              ))}
-            </select>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isCrawling || isVerifying}
+                onClick={() => {
+                  setStoreUrl('');
+                  onClearStore();
+                }}
+                title="Clear cached store from browser database"
+              >
+                <Trash2 className="h-3.5 w-3.5 text-slate-500" />
+                Clear
+              </Button>
+            </>
           )}
         </form>
-
-        {isSample && (
-          <span className="rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] font-medium text-orange-700">
-            Sample capture — enter a storefront URL to run a live crawl
-          </span>
-        )}
       </div>
 
       {showAdvanced && (
